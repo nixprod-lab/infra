@@ -1,0 +1,134 @@
+# Whitelist de vulnix: CVEs REVISADOS a mano que no bloquean el CI.
+#
+# vulnix compara nombre y versión de cada paquete contra la base de CVEs de
+# NIST (NVD). Hace mucho ruido: confunde productos con el mismo nombre y no
+# sabe que NixOS parchea sin cambiar la versión. Cada entrada de aquí es una
+# decisión tomada por una persona, con su motivo.
+#
+# Reglas:
+#   - Siempre con `cve = [...]`: se aceptan ESOS CVEs. Si al paquete le sale
+#     uno nuevo, vuelve a bloquear hasta que alguien lo revise.
+#   - Falso positivo (otro producto, otra arquitectura, versión ya corregida):
+#     sin fecha.
+#   - Riesgo aceptado (el fallo es real pero no aplica a este servidor):
+#     SIEMPRE con `until`. Al vencer, el CI vuelve a bloquear y hay que
+#     revisarlo otra vez (normalmente ya lo arregló el PR de flake.lock).
+#
+# Formato: https://github.com/nix-community/vulnix#whitelisting
+# Revisado: 2026-12-04 contra nixos-26.05. Al pasar a 26.11 hay que volver a revisarla:
+# las entradas que ya no aparecen no molestan, pero las nuevas bloquearán el CI.
+
+# ── Falsos positivos: otro producto con el mismo nombre ──────────────────
+
+["ada"]
+cve = ["CVE-2024-9410"]
+comment = "Es Ada.cx (un servicio web), no la librería de URLs ada que usa Node."
+
+["dash"]
+cve = ["CVE-2024-21485"]
+comment = "Es Dash de Plotly (Python), no la shell dash."
+
+["go"]
+cve = ["CVE-2023-49292"]
+comment = "Es la librería ecies para Go, no el compilador de Go."
+
+["php-calendar"]
+cve = ["CVE-2022-4455"]
+comment = "Es el proyecto sproctor/php-calendar, no la extensión calendar de PHP."
+
+["zlib"]
+cve = ["CVE-2023-6992", "CVE-2026-27820"]
+comment = "El primero es el fork de zlib de Cloudflare; el segundo, la gema zlib de Ruby."
+
+["dbus"]
+cve = ["CVE-2022-42010", "CVE-2022-42011", "CVE-2022-42012"]
+comment = "Es la carpeta de configuración dbus-1, que vulnix lee como 'dbus versión 1'. El dbus real es 1.16, corregido."
+
+# ── Falsos positivos: versión o arquitectura que no aplica ───────────────
+
+["brotli"]
+cve = ["CVE-2026-111497"]
+comment = "Afecta hasta la 1.2.0; tenemos la 1.2.1."
+
+["jq"]
+cve = ["CVE-2026-44777"]
+comment = "Afecta hasta la 1.8.2rc1; tenemos la 1.8.2 final."
+
+["perl"]
+cve = ["CVE-2026-8376", "CVE-2026-57432", "CVE-2026-13221"]
+comment = "Corregidos en 5.42.3-RC1; tenemos la 5.42.3. El primero además es solo de 32 bits."
+
+["gcc"]
+cve = ["CVE-2023-4039"]
+comment = "Solo AArch64 (ARM); estos servidores son x86_64. Además está disputado."
+
+# ── Riesgo aceptado: real, pero sin superficie de ataque aquí ────────────
+
+["glibc"]
+cve = [
+  "CVE-2025-15281", # wordexp con WRDE_REUSE|WRDE_APPEND
+  "CVE-2026-4046",  # iconv con los juegos IBM1390/IBM1399
+  "CVE-2026-5435",  # ns_printrr / fp_nquery, funciones obsoletas
+  "CVE-2026-6238",  # ídem
+  "CVE-2026-5450",  # scanf con %mc y ancho > 1024
+  "CVE-2026-5928",  # ungetwc con juegos de caracteres raros
+  "CVE-2026-4437",  # gethostbyaddr con respuesta DNS maliciosa
+  "CVE-2026-4438",  # ídem
+]
+until = "2027-01-15"
+comment = """
+Llamadas concretas que nuestras apps no usan. Las dos de gethostbyaddr exigen
+controlar el servidor DNS que usa el servidor (el del proveedor). Revisar cuando
+nixos-26.05 traiga el parche de glibc.
+"""
+
+["sqlite"]
+cve = [
+  "CVE-2026-119371", "CVE-2026-119372", "CVE-2026-119373", "CVE-2026-119374",
+  "CVE-2026-119375", "CVE-2026-119376", "CVE-2026-119377", "CVE-2026-119378",
+  "CVE-2026-119379", "CVE-2026-119586", "CVE-2026-119591",
+]
+until = "2027-01-15"
+comment = """
+Todos exigen que el atacante ejecute SQL o entregue un archivo de base de datos
+a SQLite. Aquí solo lo usan herramientas del sistema (nix, systemd) con datos
+propios; las apps usan Postgres. Se arregla con SQLite 3.54.
+"""
+
+["libusb"]
+cve = ["CVE-2026-23679", "CVE-2026-47104"]
+until = "2027-01-15"
+comment = "Hace falta conectar un dispositivo USB malicioso: un VPS no tiene USB."
+
+["busybox"]
+cve = ["CVE-2025-46394"]
+until = "2027-01-15"
+comment = "Oculta nombres al listar un tar; no abrimos tar de terceros con busybox."
+
+["giflib"]
+cve = ["CVE-2024-45993"]
+until = "2027-01-15"
+comment = "Está en la herramienta gif2rgb, que no se ejecuta en ningún servidor."
+
+["glib"]
+cve = ["CVE-2026-58016"]
+until = "2027-01-15"
+comment = "XML de introspección D-Bus malformado: hace falta acceso local a D-Bus."
+
+["nghttp2"]
+cve = ["CVE-2026-58055"]
+until = "2027-01-15"
+comment = "Está en el proxy nghttpx; solo usamos la librería (curl). nginx no usa nghttp2."
+
+["patch"]
+cve = ["CVE-2026-56288", "CVE-2026-56289"]
+until = "2027-01-15"
+comment = "GNU patch solo se usa al compilar, con parches de nixpkgs, no de terceros."
+
+["grafana"]
+cve = ["CVE-2023-34111", "CVE-2026-14199"]
+until = "2027-01-15"
+comment = """
+CVE-2023-34111 es falso positivo (un workflow del repo taosdata/grafanaplugin).
+CVE-2026-14199 solo afecta con autenticación Auth Proxy; usamos usuario y contraseña.
+"""

@@ -1,0 +1,69 @@
+# Escaneo diario de lo que está en main (lo desplegado).
+#
+# Los CVEs se publican DESPUÉS de desplegar: un sistema limpio el lunes puede
+# tener uno crítico el jueves sin que nadie haya tocado el repo. Este workflow
+# no espera a que llegue un PR: escanea cada día y mantiene UN issue abierto
+# con lo pendiente. Cuando todo queda revisado o corregido, lo cierra solo.
+#
+# Cómo se resuelve un issue de estos:
+#   1. Casi siempre: mergear el PR semanal de flake.lock (o lanzarlo a mano:
+#      Actions → "Actualizar flake.lock" → Run workflow).
+#   2. Si no aplica a estos servidores: agregarlo a la whitelist con el motivo.
+#   3. Si es grave y nixpkgs aún no lo parcheó: un overlay con el parche.
+name: Vulnerabilidades (diario)
+
+on:
+  schedule:
+    - cron: "0 6 * * *" # todos los días a las 6:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  vulnix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+
+      - name: Escanear main
+        id: scan
+        env:
+          VULNIX_REPORT: ${{ runner.temp }}/reporte.md
+        run: |
+          # 0 = limpio, 1 = hay pendientes; cualquier otro código es un error
+          # del escaneo y debe hacer fallar el workflow (no abrir un issue vacío).
+          rc=0; ./security/vulnix.sh || rc=$?
+          case $rc in
+            0) echo "pendientes=no" >>"$GITHUB_OUTPUT" ;;
+            1) echo "pendientes=si" >>"$GITHUB_OUTPUT" ;;
+            *) exit "$rc" ;;
+          esac
+
+      - name: Abrir, actualizar o cerrar el issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORTE: ${{ runner.temp }}/reporte.md
+          PENDIENTES: ${{ steps.scan.outputs.pendientes }}
+        run: |
+          titulo="Vulnerabilidades sin revisar en main"
+          issue=$(gh issue list --state open --search "in:title \"$titulo\"" --json number --jq '.[0].number // empty')
+          {
+            cat "$REPORTE"
+            echo
+            echo "_Escaneo del $(date -u +%F) · [ejecución]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)_"
+          } >"$RUNNER_TEMP/cuerpo.md"
+
+          if [[ $PENDIENTES == si ]]; then
+            if [[ -n $issue ]]; then
+              gh issue edit "$issue" --body-file "$RUNNER_TEMP/cuerpo.md"
+            else
+              gh issue create --title "$titulo" --body-file "$RUNNER_TEMP/cuerpo.md"
+            fi
+          elif [[ -n $issue ]]; then
+            gh issue close "$issue" --comment "Todo revisado o corregido en el escaneo del $(date -u +%F)."
+          fi

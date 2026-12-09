@@ -1,0 +1,40 @@
+# Cuando el CI de una app termina bien en su main, le pide a este repo
+# (repository_dispatch) que actualice esa app en flake.lock. Este workflow
+# abre el PR; el CI de infra lo construye y pasa vulnix, y el merge
+# (tuyo, o auto-merge con todo en verde) es lo que despliega con comin.
+#
+# Como en "Actualizar flake.lock": con el GITHUB_TOKEN por defecto el PR no
+# dispara el CI. Usa el secreto FLAKE_LOCK_TOKEN (contents + pull-requests: write).
+name: Actualizar una app
+
+on:
+  repository_dispatch:
+    types: [actualizar-app]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Solo apps conocidas
+        env:
+          APP: ${{ github.event.client_payload.app }}
+        run: |
+          case "$APP" in
+            notes-api|php-web) ;;
+            *) echo "App desconocida: $APP"; exit 1 ;;
+          esac
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - uses: DeterminateSystems/update-flake-lock@da03c0f078bc4b2c37ee4f7e072d34bf8f188bb3 # v29
+        with:
+          token: ${{ secrets.FLAKE_LOCK_TOKEN || github.token }}
+          inputs: ${{ github.event.client_payload.app }}
+          branch: actualizar/${{ github.event.client_payload.app }}
+          pr-title: "deploy: ${{ github.event.client_payload.app }}"
+          pr-labels: deploy

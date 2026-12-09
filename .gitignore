@@ -1,0 +1,16 @@
+result
+result-*
+.direnv/
+
+# Llaves PRIVADAS: nunca en el repo. Tu llave age vive en
+# ~/.config/sops/age/keys.txt y tu llave SSH en ~/.ssh/.
+*.key
+keys.txt
+age-*.txt
+id_*
+!keys/**/*.pub
+
+# Secretos en claro, por si alguien los descifra a un archivo por error.
+secrets/**/*.dec.yaml
+secrets/**/*.txt
+*.pass

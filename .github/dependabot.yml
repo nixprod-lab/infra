@@ -1,0 +1,7 @@
+# Mantiene al día los SHA de las GitHub Actions (abre PRs con el nuevo commit).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

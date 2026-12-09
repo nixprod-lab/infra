@@ -1,0 +1,32 @@
+# Cada lunes abre un PR que actualiza flake.lock (nixpkgs y demás inputs).
+# Así las actualizaciones de seguridad llegan solas, pero siempre pasan por
+# el CI y por tu revisión antes de tocar un servidor.
+#
+# Ojo: los PR creados con el GITHUB_TOKEN por defecto NO disparan otros
+# workflows (el CI). Para que el CI corra solo, crea un token (GitHub App o
+# fine-grained PAT con contents+pull-requests: write) y guárdalo en el
+# secreto FLAKE_LOCK_TOKEN. Sin él, cierra y reabre el PR para lanzar el CI.
+name: Actualizar flake.lock
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - uses: DeterminateSystems/update-flake-lock@da03c0f078bc4b2c37ee4f7e072d34bf8f188bb3 # v29
+        with:
+          token: ${{ secrets.FLAKE_LOCK_TOKEN || github.token }}
+          pr-title: "chore: actualizar flake.lock"
+          pr-labels: dependencies
