@@ -16,9 +16,12 @@
     dominio = "nixprod-app.duckdns.org";
     ip = "77.216.242.19";
     red = {
-      direccion = "77.216.242.19/17"; # ip -4 a
+      # Contabo: /32 aunque `ip -4 a` diga /17. Contabo no deja que dos VPS de
+      # la misma subred se hablen directo; todo pasa por el gateway. Con /17,
+      # la app y el watchdog no se ven ("no route to host").
+      direccion = "77.216.242.19/32";
       gateway = "77.216.128.1"; # ip -4 r
-      gatewayFueraDeSubred = false; # true si el gateway no está en tu subred (pasa en algunos VPS de Contabo)
+      gatewayFueraDeSubred = true; # con /32 el gateway queda fuera de la subred
     };
     disco = "/dev/sda"; # lsblk
   };
@@ -27,9 +30,9 @@
     dominio = "nixprod-watchdog.duckdns.org";
     ip = "77.216.242.20";
     red = {
-      direccion = "77.216.242.20/17";
+      direccion = "77.216.242.20/32";
       gateway = "77.216.128.1";
-      gatewayFueraDeSubred = false;
+      gatewayFueraDeSubred = true;
     };
     disco = "/dev/sda";
   };
