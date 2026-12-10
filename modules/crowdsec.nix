@@ -23,7 +23,7 @@
         }
       ];
       # Sin esto no recibe la lista de IPs de la comunidad.
-      config.api.server.online_client.credentials_path = "/var/lib/crowdsec/online_api_credentials.yaml";
+      config.api.server.online_client.credentials_path = "/var/lib/crowdsec/data/online_api_credentials.yaml"; # en data_dir: es lo único escribible para el servicio
       # Nunca bloquear a nuestros propios servidores: la app le habla al
       # watchdog todo el rato, y unos 401 seguidos no deben dejarnos sin logs.
       parsers.s02Enrich = [

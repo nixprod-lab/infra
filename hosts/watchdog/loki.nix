@@ -89,6 +89,12 @@ in
       };
       # gRPC solo escucha en localhost: sin esto las consultas se cuelgan.
       frontend.address = "127.0.0.1";
+      # Sin esto, memberlist busca su dirección en eth0/en0. En el VPS la
+      # interfaz se llama distinto y, con el sandbox, Loki no arranca.
+      memberlist = {
+        advertise_addr = "127.0.0.1";
+        bind_addr = [ "127.0.0.1" ];
+      };
       schema_config.configs = [
         {
           from = "2026-01-01";
