@@ -15,8 +15,19 @@
 #     revisarlo otra vez (normalmente ya lo arregló el PR de flake.lock).
 #
 # Formato: https://github.com/nix-community/vulnix#whitelisting
-# Revisado: 2026-12-04 contra nixos-26.05. Al pasar a 26.11 hay que volver a revisarla:
-# las entradas que ya no aparecen no molestan, pero las nuevas bloquearán el CI.
+# Revisado: 2026-12-10 contra nixos-26.11 (flake.lock de esa fecha).
+
+# ── Falsos positivos: parcheados, pero vulnix no ve el parche ───────────
+
+["libssh2"]
+cve = [
+  "CVE-2025-15661", "CVE-2026-55199", "CVE-2026-55200", "CVE-2026-58050",
+  "CVE-2026-58051", "CVE-2026-66032", "CVE-2026-66033", "CVE-2026-66034",
+  "CVE-2026-66035", "CVE-2026-7598",
+]
+comment = """Parcheados en nixpkgs 26.11: hay un CVE-*.patch para cada uno. vulnix no los
+ve porque la derivación usa __structuredAttrs (los parches van dentro de __json).
+Comprobar: grep -o 'CVE-[0-9]*-[0-9]*' $(nix-store -qd <ruta-de-libssh2>)"""
 
 # ── Falsos positivos: otro producto con el mismo nombre ──────────────────
 
@@ -27,6 +38,13 @@ comment = "Es Ada.cx (un servicio web), no la librería de URLs ada que usa Node
 ["dash"]
 cve = ["CVE-2024-21485"]
 comment = "Es Dash de Plotly (Python), no la shell dash."
+
+["git"]
+cve = [
+  "CVE-2021-21684", "CVE-2022-30947", "CVE-2022-36882",
+  "CVE-2022-36883", "CVE-2022-36884", "CVE-2022-38663",
+]
+comment = "Son del Jenkins Git Plugin, no de git."
 
 ["go"]
 cve = ["CVE-2023-49292"]
