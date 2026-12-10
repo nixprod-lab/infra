@@ -82,6 +82,12 @@ in
     '';
   };
 
+  # Los contenedores montan /run/postgresql. Por defecto systemd lo borra y lo
+  # recrea en cada reinicio de Postgres: el contenedor se queda con el
+  # directorio viejo, no ve el socket nuevo (ENOENT) y la app no se recupera
+  # sola. Conservándolo, el socket nuevo aparece donde el contenedor mira.
+  systemd.services.postgresql.serviceConfig.RuntimeDirectoryPreserve = "yes";
+
   # Las apps no arrancan antes de que exista su rol.
   systemd.services.podman-notes-api-a.after = [ "notes-db-setup.service" ];
   systemd.services.podman-notes-api-b.after = [ "notes-db-setup.service" ];
