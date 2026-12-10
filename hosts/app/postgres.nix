@@ -13,8 +13,10 @@ in
   services.postgresql = {
     enable = true;
     package = pkgs.postgresql_17;
-    # Sin enableTCPIP: el puerto 5432 ni existe, solo el socket Unix.
+    # Solo el socket Unix. Sin enableTCPIP, NixOS igual escucha en
+    # localhost:5432; con listen_addresses vacío, el puerto ni existe.
     settings = {
+      listen_addresses = lib.mkForce "";
       password_encryption = "scram-sha-256";
       log_connections = true; # artículo 9: quién se conectó y con qué usuario
       log_disconnections = true;
