@@ -4,7 +4,7 @@
 #   ./scripts/instalar.sh app
 #   ./scripts/instalar.sh watchdog
 #
-# Antes: cambia los CAMBIAR de flota.nix y copia tu llave al root del Ubuntu:
+# Antes: cambia los "# CAMBIAR" de flota.nix y copia tu llave al root del Ubuntu:
 #   ssh-copy-id root@<ip>
 #
 # El huevo y la gallina de sops (artículo 5): el servidor descifra sus
@@ -19,7 +19,7 @@ command -v ssh-to-age >/dev/null && command -v sops >/dev/null \
 host=${1:?uso: instalar.sh app|watchdog}
 [[ $host == app || $host == watchdog ]] || { echo "host desconocido: $host"; exit 1; }
 
-if grep -q CAMBIAR flota.nix; then
+if grep -q "# CAMBIAR" flota.nix; then
   echo "Primero cambia los valores marcados con CAMBIAR en flota.nix"; exit 1
 fi
 ip=$(nix eval --raw --file flota.nix "$host.ip")

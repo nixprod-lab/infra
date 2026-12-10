@@ -14,23 +14,23 @@
 
   app = {
     dominio = "nixprod-app.duckdns.org";
-    ip = "203.0.113.10"; # CAMBIAR
+    ip = "77.216.242.19";
     red = {
-      direccion = "203.0.113.10/24"; # CAMBIAR (ip -4 a)
-      gateway = "203.0.113.1"; # CAMBIAR (ip -4 r)
-      gatewayFueraDeSubred = false; # true si el gateway no está en tu subred (pasa en Contabo)
+      direccion = "77.216.242.19/17"; # ip -4 a
+      gateway = "77.216.128.1"; # ip -4 r
+      gatewayFueraDeSubred = false; # true si el gateway no está en tu subred (pasa en algunos VPS de Contabo)
     };
-    disco = "/dev/sda"; # CAMBIAR si lsblk dice vda
+    disco = "/dev/sda"; # lsblk
   };
 
   watchdog = {
     dominio = "nixprod-watchdog.duckdns.org";
-    ip = "203.0.113.20"; # CAMBIAR
+    ip = "77.216.242.20";
     red = {
-      direccion = "203.0.113.20/24"; # CAMBIAR
-      gateway = "203.0.113.1"; # CAMBIAR
+      direccion = "77.216.242.20/17";
+      gateway = "77.216.128.1";
       gatewayFueraDeSubred = false;
     };
-    disco = "/dev/sda"; # CAMBIAR si lsblk dice vda
+    disco = "/dev/sda";
   };
 }
