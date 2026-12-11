@@ -109,6 +109,10 @@ let
       }
       systemctl restart podman-${app}-a
       esperar ${toString (lib.elemAt puertos 0)} || { echo "la réplica a no responde: b sigue con la versión vieja"; exit 1; }
+      # Si nginx mandó una petición a "a" mientras arrancaba, la da por caída
+      # durante fail_timeout (5 s, en nginx.nix). Reiniciar "b" antes deja a
+      # nginx sin réplicas vivas: 502. Esperamos a que la vuelva a aceptar.
+      sleep 6
       systemctl restart podman-${app}-b
       esperar ${toString (lib.elemAt puertos 1)}
     '';
