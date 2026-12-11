@@ -94,11 +94,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796857913,
-        "narHash": "sha256-2KKdza1jrpH5gnymKhjinb9YJBVrH8u1wOJJsDa+33w=",
+        "lastModified": 1796994705,
+        "narHash": "sha256-JOgbSe4RrUYuQNa/+KbYbhyDo5nMBj+jwkMUtNgXjwc=",
         "owner": "nixprod-lab",
         "repo": "notes-api",
-        "rev": "46ea713cbc40b90fb7cd8e95bdb7efdf7d207e38",
+        "rev": "ae8d283e1dc1f218e8c2cce1afbc27d9119a96a3",
         "type": "github"
       },
       "original": {
