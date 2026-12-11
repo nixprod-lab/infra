@@ -47,7 +47,10 @@
 
   # nginx guarda sus accesos en un archivo por defecto: los mandamos al
   # journal, donde los leen CrowdSec y Alloy (artículo 9).
+  # nohostname: sin él, nginx escribe "app nginx: ..." y journald no reconoce
+  # el identificador. La línea queda sin SYSLOG_IDENTIFIER y el filtro de
+  # CrowdSec (SYSLOG_IDENTIFIER=nginx) no ve ni un acceso.
   services.nginx.appendHttpConfig = ''
-    access_log syslog:server=unix:/dev/log,tag=nginx combined;
+    access_log syslog:server=unix:/dev/log,tag=nginx,nohostname combined;
   '';
 }
