@@ -75,6 +75,18 @@ Las apps entran aquí como *inputs* del flake (con `inputs.nixpkgs.follows`), y 
 
 ## Puesta en marcha
 
+### 0. Tu copia del repo
+
+Este repo es el de la serie: sus secretos están cifrados para las llaves de su autor y de sus servidores, y comin en esos servidores vigila **este** `main`. Para montar los tuyos, haz tu propia copia (*fork*, o *Use this template*) y empieza limpio:
+
+```bash
+git clone git@github.com:<tu-usuario>/infra.git && cd infra
+git rm -r secrets/ .sops.yaml keys/age/
+mkdir -p keys/age
+```
+
+Sin esto, `generar-secretos.sh` ve los archivos que ya existen, no los toca (para no perder contraseñas), y tú no podrías descifrarlos.
+
 ### 1. Tus llaves
 
 ```bash
@@ -91,7 +103,9 @@ nix develop
 
 ### 2. Los datos de los servidores
 
-En el Ubuntu de cada VPS, anota `ip -4 a`, `ip -4 r` y `lsblk`, y cambia todo lo marcado con `CAMBIAR` en [`flota.nix`](flota.nix).
+En el Ubuntu de cada VPS, anota `ip -4 a`, `ip -4 r` y `lsblk`, y cambia todo lo marcado con `CAMBIAR` en [`flota.nix`](flota.nix): las IPs, el gateway, tu correo, tus dominios y, sobre todo, `repo`, la URL de **tu** copia. `instalar.sh` no arranca mientras quede algún `CAMBIAR`.
+
+En Contabo, usa `/32` aunque `ip -4 a` diga otra cosa (el porqué, en el artículo 3).
 
 ### 3. Los secretos
 
@@ -124,11 +138,11 @@ Si prefieres el comando del artículo 3, también funciona. Pero entonces la lla
 
 ### 5. El teléfono y Grafana
 
-- **ntfy:** en la app, servidor `https://nixprod-watchdog.duckdns.org`, topic `alertas`, usuario `celular`. La contraseña está en `sops -d secrets/watchdog/watchdog.yaml` (`ntfy-celular-password`).
+- **ntfy:** en la app, servidor `https://<tu-dominio-del-watchdog>`, topic `alertas`, usuario `celular`. La contraseña está en `sops -d secrets/watchdog/watchdog.yaml` (`ntfy-celular-password`).
 - **Grafana:**
 
   ```bash
-  ssh -L 3000:127.0.0.1:3000 ops@nixprod-watchdog.duckdns.org
+  ssh -L 3000:127.0.0.1:3000 ops@<tu-dominio-del-watchdog>
   ```
 
   Abre http://localhost:3000. Usuario `admin`; la contraseña es `grafana-admin-password`.
@@ -158,11 +172,14 @@ nixos-rebuild switch --flake .#app --target-host ops@<ip-de-la-app> --sudo
 ssh ops@<ip-de-la-app> sudo systemctl start comin
 ```
 
-## Lo que todavía no está probado en un VPS real
+## Probado en VPS reales
 
-La configuración evalúa y construye, pero hasta probarla en los servidores, estas piezas son nuevas respecto al borrador ya probado:
+Todo esto se instaló y se probó en dos VPS de Contabo en diciembre de 2026 (las capturas están en los artículos). Los tropiezos que salieron, ya corregidos aquí:
 
-- Las dos réplicas, nginx con `upstreams` y los servicios `*-rollout`.
-- CrowdSec: que el parser de nginx reconozca las líneas que llegan del journal.
-- El dead man's switch (`url_file` en Alertmanager).
-- El túnel de Grafana: `AllowTcpForwarding = "local"` solo en el watchdog.
+- Contabo: dirección `/32` y `GatewayOnLink`, o los dos servidores no se ven.
+- Loki: `memberlist` en `127.0.0.1`, o no arranca con el sandbox.
+- CrowdSec: las credenciales dentro de `data_dir`, y `nohostname` en el `access_log` de nginx, o no lee ni un acceso.
+- Postgres: `listen_addresses = ""` (sin eso escucha en localhost) y `RuntimeDirectoryPreserve`, o la API no se recupera tras un reinicio.
+- nginx `enableReload`, y una espera entre réplicas en el rollout, o hay 502 en los despliegues.
+- El token de los PRs automáticos necesita **Contents** y **Pull requests** en escritura, con la organización como dueña.
+- `instalar.sh` hace push a `main`: si lo protegiste con un ruleset, desactívalo mientras instalas.
