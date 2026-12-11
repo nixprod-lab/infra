@@ -30,6 +30,10 @@ let
 in
 {
   services.nginx = {
+    # La configuración lleva la ruta de php-web en el store: cambia en cada
+    # despliegue. Por defecto NixOS reinicia nginx (corta las conexiones
+    # abiertas); con reload, los workers viejos terminan lo que tienen.
+    enableReload = true;
     enable = true;
     recommendedProxySettings = true;
     recommendedTlsSettings = true;
